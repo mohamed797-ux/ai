@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Academy | Learn AI Fundamentals</title>
+    <style>
+        /* --- CSS VARIABLES & THEME SETUP --- */
+        :root {
+            --primary: #4f46e5; /* Indigo */
+            --primary-hover: #4338ca;
+            --secondary: #ec4899; /* Pink */
+            --bg-body: #f3f4f6;
+            --bg-card: #ffffff;
+            --bg-sidebar: #ffffff;
+            --text-main: #111827;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+            --success: #10b981;
+            --error: #ef4444;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --radius: 12px;
+            --font-sans: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            --transition: 0.3s ease;
+        }
+
+        /* Dark Mode Overrides */
+        body.dark-mode {
+            --bg-body: #111827;
+            --bg-card: #1f2937;
+            --bg-sidebar: #1f2937;
+            --text-main: #f9fafb;
+            --text-muted: #9ca3af;
+            --border: #374151;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+        }
+
+        /* --- GLOBAL RESET & TYPOGRAPHY --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            transition: background-color var(--transition), color var(--transition);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; /* Main scroll handled inside container */
+        }
+
+        h1, h2, h3 { line-height: 1.2; font-weight: 700; margin-bottom: 1rem; }
+        h1 { font-size: 1.5rem; }
+        h2 { font-size: 1.25rem; }
+        p { margin-bottom: 1rem; line-height: 1.6; color: var(--text-muted); }
+        ul { list-style: none; padding-left: 0; }
+        a { text-decoration: none; color: var(--primary); }
+
+        /* --- LAYOUT STRUCTURE --- */
+        .app-container {
+            display: flex;
+            flex: 1;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        /* --- SIDEBAR NAVIGATION --- */
+        .sidebar {
+            width: 300px;
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+            overflow-y: auto;
+            transition: transform var(--transition);
+            z-index: 10;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 2rem;
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--primary);
+        }
+        
+        .brand svg { width: 32px; height: 32px; fill: currentColor; }
+
+        .user-stats {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 1rem;
+            border-radius: var(--radius);
+            margin-bottom: 1.5rem;
+            box-shadow: var(--shadow);
+        }
+        
+        .user-stats h4 { font-size: 0.9rem; margin-bottom: 0.5rem; opacity: 0.9; }
+        .user-stats .score-big { font-size: 1.8rem; font-weight: 800; }
+        .user-stats .progress-label { font-size: 0.8rem; margin-top: 0.5rem; display: block; }
+        
+        .progress-bar-bg {
+            background: rgba(255,255,255,0.3);
+            height: 6px;
+            border-radius: 3px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: white;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .nav-list { display: flex; flex-direction: column; gap: 0.5rem; }
+        
+        .nav-item {
+            padding: 0.75rem 1rem;
+            border-radius: var(--radius);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: background 0.2s;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .nav-item:hover { background-color: var(--bg-body); color: var(--primary); }
+        .nav-item.active {
+            background-color: var(--primary);
+            color: white;
+        }
+        .nav-item.completed::after {
+            content: '✓';
+            margin-left: auto;
+            font-weight: bold;
+        }
+        .nav-item.locked { opacity: 0.5; cursor: not-allowed; }
+
+        /* --- MAIN CONTENT AREA --- */
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        /* Header Controls */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .theme-toggle {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 0.5rem;
+            border-radius: 50%;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        .theme-toggle:hover { background-color: var(--bg-body); border-color: var(--text-muted); }
+
+        /* Content Card */
+        .content-card {
+            background-color: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 2.5rem;
+            box-shadow: var(--shadow);
+            max-width: 800px;
+            margin: 0 auto;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .topic-header {
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .topic-badge {
+            display: inline-block;
+            background-color: var(--bg-body);
+            color: var(--primary);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .visual-placeholder {
+            width: 100%;
+            height: 250px;
+            background-color: var(--bg-body);
+            border-radius: var(--radius);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+        .visual-placeholder img { width: 100%; height: 100%; object-fit: cover; opacity: 0.9; }
+        .visual-caption {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.6);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+        }
+
+        .key-points li {
+            position: relative;
+            padding-left: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .key-points li::before {
+            content: '•';
+            color: var(--secondary);
+            font-weight: bold;
+            position: absolute;
+            left: 0;
+            font-size: 1.2rem;
+            line-height: 1.4;
+        }
+
+        /* --- QUIZ SECTION --- */
+        .quiz-section {
+            margin-top: 3rem;
+            border-top: 2px dashed var(--border);
+            padding-top: 2rem;
+            display: none; /* Hidden by default */
+        }
+        
+        .quiz-section.visible { display: block; animation: fadeIn 0.5s; }
+
+        .question-card {
+            background-color: var(--bg-body);
+            padding: 1.5rem;
+            border-radius: var(--radius);
+            margin-bottom: 1rem;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .question-text { font-weight: 600; font-size: 1.1rem; margin-bottom: 1rem; color: var(--text-main); }
+        
+        .options-grid { display: grid; gap: 0.75rem; }
+        
+        .option-label {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .option-label:hover { border-color: var(--primary); }
+        
+        .option-label input { margin-right: 12px; accent-color: var(--primary); transform: scale(1.2); }
+
+        .short-answer-input {
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background-color: var(--bg-card);
+            color: var(--text-main);
+            font-family: inherit;
+        }
+        .short-answer-input:focus { outline: 2px solid var(--primary); border-color: transparent; }
+
+        .quiz-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.8rem 2rem;
+            border-radius: 30px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .quiz-btn:hover { background-color: var(--primary-hover); transform: translateY(-2px); }
+        .quiz-btn:disabled { background-color: var(--text-muted); cursor: not-allowed; transform: none; }
+
+        /* --- FEEDBACK STYLES --- */
+        .feedback { margin-top: 1rem; padding: 1rem; border-radius: 8px; display: none; }
+        .feedback.correct { background-color: rgba(16, 185, 129, 0.1); color: var(--success); border: 1px solid var(--success); }
+        .feedback.incorrect { background-color: rgba(239, 68, 68, 0.1); color: var(--error); border: 1px solid var(--error); }
+        
+        .score-display {
+            text-align: center;
+            margin-top: 2rem;
+            padding: 2rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+        .score-display h2 { margin-bottom: 0.5rem; }
+        .score-display .final-score { font-size: 3rem; font-weight: 800; }
+
+        .btn-next {
+            background-color: white;
+            color: var(--primary);
+            border: none;
+            padding: 0.8rem 2rem;
+            border-radius: 30px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 1rem;
+        }
+
+        /* --- MOBILE NAV TOGGLE --- */
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--text-main);
+            cursor: pointer;
+        }
+
+        /* --- RESPONSIVE DESIGN --- */
+        @media (max-width: 768px) {
+            .app-container { position: relative; }
+            .sidebar {
+                position: absolute;
+                left: -100%;
+                top: 0;
+                bottom: 0;
+                width: 85%;
+                box-shadow: 4px 0 10px rgba(0,0,0,0.2);
+            }
+            .sidebar.open { transform: translateX(100%); left: -85%; }
+            .mobile-menu-btn { display: block; }
+            .main-content { padding: 1rem; }
+            .content-card { padding: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="brand">
+                <svg viewBox="0 0 24 24"><path d="M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4M12,6A6,6 0 0,1 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6M12,8A4,4 0 0,0 8,12A4,4 0 0,0 12,16A4,4 0 0,0 16,12A4,4 0 0,0 12,8Z" /></svg>
+                AI Academy
+            </div>
+
+            <div class="user-stats">
+                <h4>Your Progress</h4>
+                <div class="score-big" id="total-score">0</div>
+                <span class="progress-label">Points Earned</span>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="progress-fill"></div>
+                </div>
+                <span class="progress-label" style="margin-top:5px;" id="completion-text">0% Complete</span>
+            </div>
+
+            <nav class="nav-list" id="nav-list">
+                <!-- Navigation items injected by JS -->
+            </nav>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <header class="top-bar">
+                <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+                <div style="flex:1;"></div>
+                <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle Dark Mode">
+                    <span id="theme-icon">🌙</span>
+                </button>
+            </header>
+
+            <div id="content-area">
+                <!-- Content injected by JS -->
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // --- COURSE DATA ---
+        const courseData = [
+            {
+                id: 'topic-1',
+                title: 'What is Artificial Intelligence?',
+                content: `
+                    <span class="topic-badge">Module 1</span>
+                    <h1>Introduction to AI</h1>
+                    <p>Artificial Intelligence (AI) is the simulation of human intelligence processes by machines, especially computer systems. These processes include learning, reasoning, and self-correction.</p>
+                    
+                    <div class="visual-placeholder">
+                        <img src="https://picsum.photos/seed/ai1/800/400" alt="Robotic Hand">
+                        <div class="visual-caption">AI interacts with the physical world</div>
+                    </div>
+
+                    <h2>Types of AI</h2>
+                    <ul class="key-points">
+                        <li><strong>ANI (Narrow AI):</strong> Designed for a specific task (e.g., chess playing, facial recognition). This is all we have today.</li>
+                        <li><strong>AGI (General AI):</strong> A machine with the ability to understand, learn, and apply knowledge across a wide variety of tasks, like a human.</li>
+                    </ul>
+                    <p>In this course, we focus on the technologies powering Narrow AI, which are already changing our lives.</p>
+                `,
+                quiz: [
+                    {
+                        type: 'mcq',
+                        question: 'What is the primary definition of Artificial Intelligence?',
+                        options: ['Building robots', 'Simulation of human intelligence by machines', 'Writing complex code', 'Hardware manufacturing'],
+                        answer: 1, // Index of correct option
+                        explanation: 'AI is about simulating cognitive processes like learning and problem-solving.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'True or False: We currently have fully developed General AI (AGI).',
+                        options: ['True', 'False'],
+                        answer: 1,
+                        explanation: 'False. We only have Narrow AI today. AGI is still a theoretical concept.'
+                    }
+                ]
+            },
+            {
+                id: 'topic-2',
+                title: 'Machine Learning Basics',
+                content: `
+                    <span class="topic-badge">Module 2</span>
+                    <h1>Machine Learning (ML)</h1>
+                    <p>Machine Learning is a subset of AI. Instead of being explicitly programmed with rules for every scenario, computers use statistical techniques to "learn" from data.</p>
+
+                    <div class="visual-placeholder">
+                        <img src="https://picsum.photos/seed/ml2/800/400" alt="Data Graph">
+                        <div class="visual-caption">Data patterns drive Machine Learning</div>
+                    </div>
+
+                    <h2>How it works</h2>
+                    <p>Think of ML like teaching a child. You show them pictures of cats (Data), and they learn to recognize a cat (Model) based on features like ears and whiskers.</p>
+                    
+                    <h2>Key Approaches</h2>
+                    <ul class="key-points">
+                        <li><strong>Supervised Learning:</strong> The computer is trained using labeled data (e.g., "This email is spam").</li>
+                        <li><strong>Unsupervised Learning:</strong> The computer finds patterns in unlabeled data (e.g., grouping customers by behavior).</li>
+                    </ul>
+                `,
+                quiz: [
+                    {
+                        type: 'mcq',
+                        question: 'Which type of learning uses labeled data to train the model?',
+                        options: ['Unsupervised Learning', 'Reinforcement Learning', 'Supervised Learning', 'Deep Learning'],
+                        answer: 2,
+                        explanation: 'Supervised learning relies on labeled inputs and outputs to teach the model.'
+                    },
+                    {
+                        type: 'short-answer',
+                        question: 'What does ML stand for?',
+                        answer: ['machine learning'],
+                        explanation: 'ML stands for Machine Learning.'
+                    }
+                ]
+            },
+            {
+                id: 'topic-3',
+                title: 'Neural Networks',
+                content: `
+                    <span class="topic-badge">Module 3</span>
+                    <h1>Neural Networks</h1>
+                    <p>Neural Networks are computing systems inspired by the biological neural networks in the human brain. They are the foundation of Deep Learning.</p>
+
+                    <div class="visual-placeholder">
+                        <img src="https://picsum.photos/seed/nn3/800/400" alt="Network Nodes">
+                        <div class="visual-caption">Connected nodes forming a network</div>
+                    </div>
+
+                    <h2>Structure</h2>
+                    <ul class="key-points">
+                        <li><strong>Input Layer:</strong> Receives the raw data.</li>
+                        <li><strong>Hidden Layers:</strong> Perform calculations and feature extraction. The "deep" in Deep Learning refers to having many hidden layers.</li>
+                        <li><strong>Output Layer:</strong> Delivers the prediction.</li>
+                    </ul>
+                    <p>Each connection has a "weight" that adjusts as the network learns, increasing or decreasing the signal strength.</p>
+                `,
+                quiz: [
+                    {
+                        type: 'true-false',
+                        question: 'Neural Networks are loosely inspired by the human brain.',
+                        options: ['True', 'False'],
+                        answer: 0,
+                        explanation: 'True. They mimic the way neurons in the brain connect and signal each other.'
+                    },
+                    {
+                        type: 'mcq',
+                        question: 'What makes a network "Deep"?',
+                        options: ['It has large input data', 'It has multiple hidden layers', 'It uses a supercomputer', 'It was coded in Python'],
+                        answer: 1,
+                        explanation: '"Deep" refers to the depth of the network, meaning the number of hidden layers.'
+                    }
+                ]
+            },
+            {
+                id: 'topic-4',
+                title: 'Deep Learning',
+                content: `
+                    <span class="topic-badge">Module 4</span>
+                    <h1>Deep Learning</h1>
+                    <p>Deep Learning is a specialized subset of Machine Learning that uses Neural Networks with many layers. It excels at finding patterns in unstructured data like images and sound.</p>
+
+                    <div class="visual-placeholder">
+                        <img src="https://picsum.photos/seed/dl4/800/400" alt="Abstract Layers">
+                        <div class="visual-caption">Layers of abstraction</div>
+                    </div>
+
+                    <h2>Why is it popular now?</h2>
+                    <p>We have had the theory for decades, but Deep Learning requires massive amounts of data and computing power (GPUs), which are only recently available.</p>
+                    <p>Examples include: Self-driving cars interpreting video feeds, and Alexa understanding your voice.</p>
+                `,
+                quiz: [
+                    {
+                        type: 'short-answer',
+                        question: 'What type of data is Deep Learning particularly good at handling? (Hint: Not spreadsheets)',
+                        answer: ['unstructured', 'images', 'sound', 'video'],
+                        explanation: 'Deep Learning excels at unstructured data like images, audio, and text.'
+                    }
+                ]
+            },
+            {
+                id: 'topic-5',
+                title: 'Real-life Applications',
+                content: `
+                    <span class="topic-badge">Module 5</span>
+                    <h1>AI in the Real World</h1>
+                    <p>AI is no longer just sci-fi. It is integrated into almost every industry. Let's look at some practical applications.</p>
+
+                    <div class="visual-placeholder">
+                        <img src="https://picsum.photos/seed/app5/800/400" alt="Smart City">
+                        <div class="visual-caption">Smart City Technology</div>
+                    </div>
+
+                    <h2>Top Use Cases</h2>
+                    <ul class="key-points">
+                        <li><strong>Healthcare:</strong> Detecting tumors in X-rays faster than doctors.</li>
+                        <li><strong>Finance:</strong> Detecting fraudulent credit card transactions in milliseconds.</li>
+                        <li><strong>Entertainment:</strong> Netflix or Spotify recommending what to watch or listen to next.</li>
+                        <li><strong>Transportation:</strong> Optimizing delivery routes and developing autonomous vehicles.</li>
+                    </ul>
+                `,
+                quiz: [
+                    {
+                        type: 'mcq',
+                        question: 'Which industry uses AI to detect fraudulent transactions?',
+                        options: ['Agriculture', 'Finance', 'Construction', 'Education'],
+                        answer: 1,
+                        explanation: 'Banks use AI to monitor spending patterns and flag suspicious activity.'
+                    },
+                    {
+                        type: 'true-false',
+                        question: 'AI is only used in the technology sector.',
+                        options: ['True', 'False'],
+                        answer: 1,
+                        explanation: 'False. AI is used in Healthcare, Finance, Agriculture, Entertainment, and many more fields.'
+                    }
+                ]
+            }
+        ];
+
+        // --- STATE MANAGEMENT ---
+        let state = {
+            currentTopicIndex: 0,
+            scores: {}, // { topicId: score }
+            completed: [], // [topicId]
+            totalScore: 0
+        };
+
+        // --- DOM ELEMENTS ---
+        const navList = document.getElementById('nav-list');
+        const contentArea = document.getElementById('content-area');
+        const totalScoreEl = document.getElementById('total-score');
+        const progressFill = document.getElementById('progress-fill');
+        const completionText = document.getElementById('completion-text');
+        const sidebar = document.getElementById('sidebar');
+
+        // --- INITIALIZATION ---
+        function init() {
+            loadState();
+            renderNavigation();
+            loadTopic(state.currentTopicIndex);
+            updateStats();
+            
+            // Check Dark Mode preference
+            if (localStorage.getItem('theme') === 'dark') {
+                document.body.classList.add('dark-mode');
+                document.getElementById('theme-icon').textContent = '☀️';
+            }
+        }
+
+        // --- NAVIGATION & RENDERING ---
+        function renderNavigation() {
+            navList.innerHTML = '';
+            courseData.forEach((topic, index) => {
+                const li = document.createElement('div');
+                li.className = `nav-item ${index === state.currentTopicIndex ? 'active' : ''} ${state.completed.includes(topic.id) ? 'completed' : ''}`;
+                li.innerHTML = `
+                    <span>${index + 1}.</span>
+                    <span>${topic.title}</span>
+                `;
+                li.onclick = () => {
+                    state.currentTopicIndex = index;
+                    saveState();
+                    renderNavigation(); // Re-render to update active class
+                    loadTopic(index);
+                    // On mobile, close sidebar after click
+                    if(window.innerWidth <= 768) toggleSidebar();
+                };
+                navList.appendChild(li);
+            });
+        }
+
+        function loadTopic(index) {
+            const topic = courseData[index];
+            
+            // Check if quiz already passed
+            const isPassed = state.completed.includes(topic.id);
+            const score = state.scores[topic.id] || 0;
+
+            // Build HTML string
+            let html = `
+                <article class="content-card">
+                    <header class="topic-header">
+                        <h1>${topic.title}</h1>
+                    </header>
+                    <div class="topic-body">
+                        ${topic.content}
+                    </div>
+                    
+                    <div class="quiz-section ${isPassed ? 'visible' : ''}" id="quiz-container">
+                        ${isPassed ? 
+                            `<div class="score-display">
+                                <h2>Module Completed!</h2>
+                                <div class="final-score">Score: ${score}</div>
+                                <p>Great job! You've mastered this topic.</p>
+                             </div>` 
+                            : 
+                            `<h2>Knowledge Check</h2>
+                             <p>Test your understanding before moving on.</p>
+                             <form id="quiz-form">
+                                ${renderQuestions(topic.quiz)}
+                                <button type="button" class="quiz-btn" onclick="submitQuiz('${topic.id}')">
+                                    Submit Answers
+                                </button>
+                             </form>
+                             <div id="quiz-feedback"></div>`
+                        }
+                    </div>
+                    
+                    ${!isPassed ? 
+                        `<div style="text-align: right; margin-top: 1rem;">
+                            <button class="quiz-btn" style="background:transparent; color:var(--text-muted); border:1px solid var(--border); box-shadow:none;" onclick="scrollToQuiz()">
+                                Start Quiz ↓
+                            </button>
+                         </div>` : ''
+                    }
+                    
+                    ${index < courseData.length - 1 && isPassed ? 
+                        `<div style="text-align:center; margin-top:1rem;">
+                             <button class="btn-next" onclick="nextTopic()">Next Module →</button>
+                         </div>` : ''
+                    }
+                </article>
+            `;
+            
+            contentArea.innerHTML = html;
+            window.scrollTo(0,0);
+        }
+
+        function renderQuestions(questions) {
+            return questions.map((q, qIndex) => {
+                let inputHtml = '';
+                
+                if (q.type === 'mcq' || q.type === 'true-false') {
+                    inputHtml = `
+                        <div class="options-grid">
+                            ${q.options.map((opt, oIndex) => `
+                                <label class="option-label">
+                                    <input type="radio" name="q${qIndex}" value="${oIndex}">
+                                    ${opt}
+                                </label>
+                            `).join('')}
+                        </div>
+                    `;
+                } else if (q.type === 'short-answer') {
+                    inputHtml = `
+                        <input type="text" class="short-answer-input" name="q${qIndex}" placeholder="Type your answer here...">
+                    `;
+                }
+
+                return `
+                    <div class="question-card" id="card-q${qIndex}">
+                        <div class="question-text">${qIndex + 1}. ${q.question}</div>
+                        ${inputHtml}
+                        <div class="feedback" id="feedback-q${qIndex}"></div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function scrollToQuiz() {
+            const quizContainer = document.getElementById('quiz-container');
+            quizContainer.classList.add('visible');
+            quizContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // --- QUIZ LOGIC ---
+        function submitQuiz(topicId) {
+            const topic = courseData.find(t => t.id === topicId);
+            const questions = topic.quiz;
+            let score = 0;
+            let correctCount = 0;
+            const totalQuestions = questions.length;
+            const form = document.getElementById('quiz-form');
+            const feedbackContainer = document.getElementById('quiz-feedback');
+
+            // Disable button to prevent double submit
+            const btn = form.querySelector('button');
+            btn.disabled = true;
+            btn.textContent = 'Grading...';
+
+            // Process each question
+            questions.forEach((q, index) => {
+                const card = document.getElementById(`card-q${index}`);
+                const feedbackEl = document.getElementById(`feedback-q${index}`);
+                let isCorrect = false;
+                let userAnswer = null;
+
+                // Get user input
+                if (q.type === 'mcq' || q.type === 'true-false') {
+                    const selected = form.querySelector(`input[name="q${index}"]:checked`);
+                    if (selected) {
+                        userAnswer = parseInt(selected.value);
+                        if (userAnswer === q.answer) isCorrect = true;
+                    }
+                } else if (q.type === 'short-answer') {
+                    const input = form.querySelector(`input[name="q${index}"]`);
+                    userAnswer = input.value.trim().toLowerCase();
+                    // Check if user answer matches any of the valid keywords
+                    if (q.answer.some(ans => userAnswer.includes(ans))) {
+                        isCorrect = true;
+                    }
+                }
+
+                // Display Feedback
+                feedbackEl.style.display = 'block';
+                if (isCorrect) {
+                    correctCount++;
+                    feedbackEl.className = 'feedback correct';
+                    feedbackEl.innerHTML = `<strong>Correct!</strong> ${q.explanation}`;
+                    card.style.borderLeftColor = 'var(--success)';
+                } else {
+                    feedbackEl.className = 'feedback incorrect';
+                    const correctText = q.type === 'mcq' ? q.options[q.answer] : q.answer[0];
+                    feedbackEl.innerHTML = `<strong>Incorrect.</strong> ${q.explanation}<br>Correct Answer: <em>${correctText}</em>`;
+                    card.style.borderLeftColor = 'var(--error)';
+                }
+            });
+
+            // Calculate Final Score
+            const finalScore = Math.round((correctCount / totalQuestions) * 100);
+            
+            // Update State
+            state.scores[topicId] = finalScore;
+            if (!state.completed.includes(topicId)) {
+                state.completed.push(topicId);
+            }
+            saveState();
+            updateStats();
+
+            // Show Result Summary after brief delay
+            setTimeout(() => {
+                feedbackContainer.innerHTML = `
+                    <div class="score-display">
+                        <h2>Quiz Completed!</h2>
+                        <div class="final-score">${finalScore}%</div>
+                        <p>${correctCount} out of ${totalQuestions} correct</p>
+                        ${state.currentTopicIndex < courseData.length - 1 ? 
+                            `<button class="btn-next" onclick="nextTopic()">Next Module →</button>` : 
+                            `<button class="btn-next" onclick="loadTopic(0)">Back to Start</button>`
+                        }
+                    </div>
+                `;
+                renderNavigation(); // Add checkmark to sidebar
+            }, 1000);
+        }
+
+        function nextTopic() {
+            if (state.currentTopicIndex < courseData.length - 1) {
+                state.currentTopicIndex++;
+                saveState();
+                renderNavigation();
+                loadTopic(state.currentTopicIndex);
+            }
+        }
+
+        // --- STATS & UTILS ---
+        function updateStats() {
+            // Calculate total accumulated score (sum of all quizzes taken)
+            const topicIds = courseData.map(t => t.id);
+            let sum = 0;
+            let count = 0;
+            
+            topicIds.forEach(id => {
+                if (state.scores[id] !== undefined) {
+                    sum += state.scores[id];
+                    count++;
+                }
+            });
+
+            // Average score for display, or just sum? Let's show Average of completed modules
+            const avg = count > 0 ? Math.round(sum / count) : 0;
+            
+            // Total XP (Points) - Let's give 100 points per completed quiz * percentage
+            // Actually, let's keep it simple: Average Score across all completed work
+            totalScoreEl.textContent = `${avg}%`;
+
+            // Progress Percentage
+            const progressPercent = Math.round((state.completed.length / courseData.length) * 100);
+            progressFill.style.width = `${progressPercent}%`;
+            completionText.textContent = `${progressPercent}% Course Complete`;
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        }
+
+        function toggleSidebar() {
+            sidebar.classList.toggle('open');
+        }
+
+        function saveState() {
+            localStorage.setItem('aiAcademyState', JSON.stringify(state));
+        }
+
+        function loadState() {
+            const saved = localStorage.getItem('aiAcademyState');
+            if (saved) {
+                state = JSON.parse(saved);
+                // Ensure loaded state is valid (in case course structure changes)
+                if(state.currentTopicIndex >= courseData.length) state.currentTopicIndex = 0;
+            }
+        }
+
+        // --- START ---
+        window.addEventListener('DOMContentLoaded', init);
+
+    </script>
+</body>
+</html>
